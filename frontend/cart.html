@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopAlpha — Cart</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f5f7fa; }
+  nav {
+    background: #0f3460; color: white; padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .nav-logo { font-size: 22px; font-weight: 800; }
+  .nav-logo span { color: #e94560; }
+  .back-btn {
+    background: transparent; border: 1px solid rgba(255,255,255,0.4);
+    color: white; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 13px;
+  }
+  .container { max-width: 1000px; margin: 32px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  @media(max-width: 768px) { .container { grid-template-columns: 1fr; } }
+  .card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  h2 { font-size: 20px; font-weight: 700; color: #0f3460; margin-bottom: 20px; }
+  .item {
+    display: grid; grid-template-columns: 70px 1fr auto auto auto;
+    align-items: center; gap: 14px; padding: 16px 0;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .item-img {
+    width: 70px; height: 70px; border-radius: 8px;
+    background: #f0f0f0; overflow: hidden; display: flex;
+    align-items: center; justify-content: center; font-size: 24px;
+  }
+  .item-img img { width: 100%; height: 100%; object-fit: cover; }
+  .item-name { font-weight: 600; font-size: 15px; }
+  .item-price { font-size: 13px; color: #999; margin-top: 4px; }
+  .qty-control { display: flex; align-items: center; gap: 8px; }
+  .qty-btn {
+    width: 28px; height: 28px; border: 2px solid #ddd;
+    border-radius: 6px; background: white; cursor: pointer;
+    font-size: 16px; font-weight: 700; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .qty-btn:hover { background: #0f3460; color: white; border-color: #0f3460; }
+  .qty-display { font-weight: 700; min-width: 24px; text-align: center; }
+  .subtotal { font-weight: 700; font-size: 16px; color: #0f3460; min-width: 80px; text-align: right; }
+  .remove-btn { background: none; border: none; color: #e94560; cursor: pointer; font-size: 18px; padding: 4px; }
+  .empty { text-align: center; padding: 60px 0; color: #aaa; }
+  .empty a { color: #0f3460; font-weight: 600; }
+  .summary-row { display: flex; justify-content: space-between; padding: 10px 0; font-size: 15px; }
+  .summary-row.total { font-size: 20px; font-weight: 800; color: #0f3460; border-top: 2px solid #eee; margin-top: 8px; padding-top: 16px; }
+  .checkout-btn {
+    width: 100%; padding: 14px; background: #e94560;
+    color: white; border: none; border-radius: 10px;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    margin-top: 20px; transition: background 0.2s;
+  }
+  .checkout-btn:hover { background: #c73652; }
+  .checkout-btn:disabled { background: #ccc; cursor: not-allowed; }
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5); z-index: 999;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 32px; width: 440px; max-width: 90vw; }
+  .modal h3 { font-size: 20px; font-weight: 700; margin-bottom: 20px; color: #0f3460; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 6px; }
+  .field textarea, .field input {
+    width: 100%; padding: 12px; border: 2px solid #eee;
+    border-radius: 8px; font-size: 14px; outline: none; resize: vertical;
+  }
+  .field textarea:focus, .field input:focus { border-color: #0f3460; }
+  .modal-btns { display: flex; gap: 12px; margin-top: 8px; }
+  .btn-primary {
+    flex: 1; padding: 12px; background: #0f3460; color: white;
+    border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+  }
+  .btn-secondary {
+    flex: 1; padding: 12px; background: #f0f0f0; color: #333;
+    border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+  }
+  .success-msg {
+    text-align: center; padding: 20px;
+    background: #f0fff4; border-radius: 10px; color: #276749;
+  }
+  .success-msg h3 { font-size: 22px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-logo">Shop<span>Alpha</span></div>
+  <button class="back-btn" onclick="window.location.href='index.html'">← Continue Shopping</button>
+</nav>
+
+<div class="container">
+  <div class="card">
+    <h2>Shopping Cart</h2>
+    <div id="cart-items"><div class="empty">Loading...</div></div>
+  </div>
+
+  <div>
+    <div class="card" id="summary-card">
+      <h2>Order Summary</h2>
+      <div class="summary-row"><span>Subtotal</span><span id="subtotal">₦0</span></div>
+      <div class="summary-row"><span>Shipping</span><span>Free</span></div>
+      <div class="summary-row total"><span>Total</span><span id="total">₦0</span></div>
+      <button class="checkout-btn" id="checkout-btn" onclick="openCheckout()">Proceed to Checkout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-overlay" id="checkout-modal">
+  <div class="modal">
+    <h3>Complete Your Order</h3>
+    <div id="checkout-content">
+      <div class="field">
+        <label>Shipping Address</label>
+        <textarea id="shipping-address" rows="3" placeholder="Enter your full delivery address..."></textarea>
+      </div>
+      <div class="field">
+        <label>Order Notes (optional)</label>
+        <input type="text" id="order-notes" placeholder="Any special instructions?">
+      </div>
+      <div class="modal-btns">
+        <button class="btn-secondary" onclick="closeCheckout()">Cancel</button>
+        <button class="btn-primary" id="place-order-btn" onclick="placeOrder()">Place Order</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8000/api';
+let cartData = null;
+
+function getToken() {
+  const t = localStorage.getItem('access');
+  if (!t) { window.location.href = 'auth.html'; return null; }
+  return t;
+}
+
+async function authFetch(url, options = {}) {
+  const token = getToken(); if (!token) return null;
+  return fetch(url, { ...options, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}`, ...options.headers } });
+}
+
+async function loadCart() {
+  const res = await authFetch(`${API}/cart/`);
+  if (!res) return;
+  cartData = await res.json();
+  renderCart();
+}
+
+function renderCart() {
+  const items = cartData.items || [];
+  const el = document.getElementById('cart-items');
+
+  if (!items.length) {
+    el.innerHTML = '<div class="empty">Your cart is empty. <a href="index.html">Shop now →</a></div>';
+    document.getElementById('checkout-btn').disabled = true;
+    return;
+  }
+
+  el.innerHTML = items.map(item => `
+    <div class="item" id="item-${item.id}">
+      <div class="item-img">
+        ${item.product.primary_image ? `<img src="${item.product.primary_image}" onerror="this.parentElement.innerHTML='📦'">` : '📦'}
+      </div>
+      <div>
+        <div class="item-name">${item.product.name}</div>
+        <div class="item-price">₦${Number(item.product.price).toLocaleString()} each</div>
+      </div>
+      <div class="qty-control">
+        <button class="qty-btn" onclick="updateQty(${item.id}, ${item.quantity - 1})">-</button>
+        <span class="qty-display">${item.quantity}</span>
+        <button class="qty-btn" onclick="updateQty(${item.id}, ${item.quantity + 1})">+</button>
+      </div>
+      <div class="subtotal">₦${Number(item.subtotal).toLocaleString()}</div>
+      <button class="remove-btn" onclick="removeItem(${item.id})">🗑</button>
+    </div>
+  `).join('');
+
+  document.getElementById('subtotal').textContent = `₦${Number(cartData.subtotal).toLocaleString()}`;
+  document.getElementById('total').textContent = `₦${Number(cartData.subtotal).toLocaleString()}`;
+  document.getElementById('checkout-btn').disabled = false;
+}
+
+async function updateQty(itemId, newQty) {
+  if (newQty < 1) { removeItem(itemId); return; }
+  const res = await authFetch(`${API}/cart/items/${itemId}/`, {
+    method: 'PATCH', body: JSON.stringify({ quantity: newQty })
+  });
+  if (res?.ok) { cartData = await res.json(); renderCart(); }
+}
+
+async function removeItem(itemId) {
+  const res = await authFetch(`${API}/cart/items/${itemId}/`, { method: 'DELETE' });
+  if (res?.ok) loadCart();
+}
+
+function openCheckout() { document.getElementById('checkout-modal').classList.add('show'); }
+function closeCheckout() { document.getElementById('checkout-modal').classList.remove('show'); }
+
+async function placeOrder() {
+  const address = document.getElementById('shipping-address').value.trim();
+  if (!address) { alert('Please enter a shipping address.'); return; }
+  const btn = document.getElementById('place-order-btn');
+  btn.disabled = true; btn.textContent = 'Placing order...';
+  const res = await authFetch(`${API}/orders/`, {
+    method: 'POST',
+    body: JSON.stringify({ shipping_address: address, notes: document.getElementById('order-notes').value })
+  });
+  if (res?.ok) {
+    const order = await res.json();
+    document.getElementById('checkout-content').innerHTML = `
+      <div class="success-msg">
+        <h3>🎉 Order Placed!</h3>
+        <p>Order #${order.id} confirmed.</p>
+        <p style="margin-top:8px;color:#666">Total: ₦${Number(order.total_amount).toLocaleString()}</p>
+        <button class="btn-primary" style="margin-top:20px;width:100%;padding:12px" onclick="window.location.href='index.html'">Continue Shopping</button>
+      </div>`;
+    loadCart();
+  } else {
+    btn.disabled = false; btn.textContent = 'Place Order';
+    alert('Order failed. Please try again.');
+  }
+}
+
+if (!localStorage.getItem('access')) window.location.href = 'auth.html';
+else loadCart();
+</script>
+</body>
+</html>
